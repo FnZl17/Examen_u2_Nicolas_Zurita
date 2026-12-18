@@ -37,7 +37,6 @@ const createReview = async (userId, { bookingId, rating, comment, tags } = {}) =
     tags,
   });
   //     tour = booking.tourId (el String de PostgreSQL vuelve a ser ObjectId)
-  throw httpError(501, "Pendiente: P2 · crear reseña");
 };
 
 // GET /api/tours/:id/reviews?page=1&limit=10&sort=-createdAt
@@ -53,12 +52,61 @@ const toPositiveInt = (value, name, fallback) => {
   return n;
 };
 
+
 const listTourReviews = async (tourId, query = {}) => {
-  // TODO P3.3 · 1) tourId con formato válido (400 "Id de tour inválido") y existente (404 "El tour no existe")
-  //     2) page y limit con toPositiveInt (por defecto 1 y 10); limit nunca mayor que MAX_LIMIT
-  //     3) sort por defecto "-createdAt"; solo SORTABLE_FIELDS (400 "Solo se puede ordenar por: createdAt, rating")
-  //     4) Página y total EN PARALELO (Promise.all) → { data, total, page, limit, pages }
-  throw httpError(501, "Pendiente: P3 · listar reseñas");
+  // 1. Validar formato del ID
+  if (!tourRepository.isValidId(tourId)) {
+    throw httpError(400, "Id de tour inválido");
+  }
+
+  // 2. Comprobar que el tour exista
+  const exists = await tourRepository.existsById(tourId);
+
+  if (!exists) {
+    throw httpError(404, "El tour no existe");
+  }
+
+  // 3. Validar paginación
+  const page = toPositiveInt(query.page, "page", 1);
+  const requestedLimit = toPositiveInt(query.limit, "limit", DEFAULT_LIMIT);
+
+  const limit = Math.min(requestedLimit, MAX_LIMIT);
+
+  const skip = (page - 1) * limit;
+
+  // 4. Validar ordenamiento
+  const sort = query.sort ?? "-createdAt";
+
+  const sortOrder = sort.startsWith("-") ? -1 : 1;
+  const sortField = sort.replace(/^-/, "");
+
+  if (!SORTABLE_FIELDS.includes(sortField)) {
+    throw httpError(
+      400,
+      `Solo se puede ordenar por: ${SORTABLE_FIELDS.join(", ")}`,
+    );
+  }
+
+  // 5. Consultar página y total en paralelo
+  const [data, total] = await Promise.all([
+    reviewRepository.findPageByTour(tourId, {
+      sortField,
+      sortOrder,
+      skip,
+      limit,
+    }),
+    reviewRepository.countByTour(tourId),
+  ]);
+
+  // 6. Respuesta paginada
+  return {
+    data,
+    total,
+    page,
+    limit,
+    pages: Math.ceil(total / limit),
+  };
 };
+
 
 module.exports = { createReview, listTourReviews };
