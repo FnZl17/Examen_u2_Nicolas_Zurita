@@ -1,0 +1,38 @@
+# Evaluación U2 · PostgreSQL + MongoDB en puertos PROPIOS (no chocan con espe-postgres ni espe-mongo de clase).
+#   docker compose up -d --wait   # levanta las dos bases y espera a que estén listas
+#   docker compose down -v        # al terminar: las borra con sus datos
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: eval-u2-postgres
+    environment:
+      POSTGRES_USER: espe_user
+      POSTGRES_PASSWORD: espe_password
+      POSTGRES_DB: ruta_andina
+    ports:
+      - "5440:5432"
+    volumes:
+      - eval_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U espe_user -d ruta_andina"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  mongo:
+    image: mongo:8
+    container_name: eval-u2-mongo
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: espe_user
+      MONGO_INITDB_ROOT_PASSWORD: espe_password
+    ports:
+      - "27020:27017"
+    volumes:
+      - eval_mongo:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+volumes:
+  eval_pg:
+  eval_mongo:

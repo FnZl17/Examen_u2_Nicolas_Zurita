@@ -1,0 +1,29 @@
+{
+  "name": "evaluacion-u2-ruta-andina",
+  "version": "1.0.0",
+  "description": "Evaluación P2 · Unidad 2 · API Ruta Andina (PostgreSQL + MongoDB)",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "postinstall": "prisma generate",
+    "db:deploy": "prisma migrate deploy",
+    "db:seed": "node prisma/seed.js",
+    "check:p1": "node scripts/check-p1.js"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "bcryptjs": "^3.0.3",
+    "dotenv": "^16.4.5",
+    "express": "^5.2.1",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "9.11.4",
+    "pg": "^8.23.1",
+    "prisma": "7.10.1",
+    "slugify": "1.6.9"
+  }
+}
